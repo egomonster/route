@@ -1,0 +1,175 @@
+#include <iostream>
+#include <algorithm>
+using namespace std;
+
+class Array{
+    protected:
+    int *arr;
+    int lenght;
+    
+    public:
+    Array(int len=1, int mode=1, int range=10);
+    Array(int *a, int len);
+    Array(const Array& oth);
+    ~Array();
+    
+    Array& operator=(const Array& oth);
+    int& operator[](int i);
+    
+    friend istream& operator>>(istream& in, Array& a);
+    friend ostream& operator<<(ostream& out, const Array& a);
+};
+
+Array::Array(int len, int mode, int range){
+    lenght=len;
+    if(len<0)   lenght=0;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        if(mode==1 && range>0)  arr[i]=rand()%range;
+        else if(mode==2)    arr[i]=i;
+        else if(mode==3)    arr[i]=lenght-i;
+        else    arr[i]=0;
+    }
+}
+
+Array::Array(int* a, int len){
+    lenght=len;
+    if(lenght<0)    lenght=0;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=a[i];
+    }
+}
+
+Array::Array(const Array& oth){
+    lenght=oth.lenght;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=oth.arr[i];
+    }
+}
+
+Array::~Array(){
+    delete[] arr;
+}
+
+Array& Array::operator=(const Array& oth){
+    if(this==&oth)  return *this;
+    delete[] arr;
+    lenght=oth.lenght;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=oth.arr[i];
+    }
+    return *this;
+}
+
+int& Array::operator[](int i){
+    return arr[i];
+}
+
+istream& operator>>(istream& in, Array& a){
+    int n;
+    cout<<"Enter array lenghth: ";
+    in>>n;
+    if(n<0) return in;
+    delete[] a.arr;
+    a.lenght=n;
+    a.arr=new int[a.lenght];
+    cout<<"Enter array elements: ";
+    for(int i=0; i<a.lenght; i++){
+        in>>a.arr[i];
+    }
+    return in;
+}
+
+ostream& operator<<(ostream& out, const Array& a){
+    for(int i=0; i<a.lenght; i++){
+        out<<a.arr[i]<<" ";
+    }
+    return out;
+}
+
+class route: public Array{
+    public:
+    explicit route(int num=0);
+    int routePrice(int** matrix);
+    bool nextRoute();
+};
+
+route::route(int num):Array(num, 2){
+}
+
+int route::routePrice(int** matrix){
+    if(lenght<=1)   return 0;
+    int price=0;
+    for(int i=0; i<lenght-1; i++){
+        price+=matrix[arr[i]][arr[i+1]];
+    }
+    price+=matrix[arr[lenght-1]][arr[0]];
+    return price;
+}
+
+bool route::nextRoute(){
+    if(lenght<=2)   return false;
+    int i=lenght-2;
+    while(i>=1 && arr[i]>=arr[i+1]){
+        i--;
+    }
+    if(i<1) return false;
+    int j=lenght-1;
+    while(arr[i]>=arr[j]){
+        j--;
+    }
+    swap(arr[i], arr[j]);
+    reverse(arr+i+1, arr+lenght);
+    return true;
+}
+
+void TSP(int** matrix, int n){
+    route r(n);
+    route best(n);
+    
+    int minPrice=r.routePrice(matrix);
+    
+    cout<<"All route: "<<endl;
+    
+    cout<<r<<"->"<<r[0]<<" | Price: "<<minPrice<<endl;
+    while(r.nextRoute()){
+        int price=r.routePrice(matrix);
+        cout<<r<<"->"<<r[0]<<" | Price: "<<price<<endl;
+        
+        if(price<minPrice){
+            minPrice=price;
+            best=r;
+        }
+    }
+    cout<<endl;
+    cout<<"Best route: "<<best<<best[0]<<endl;
+    cout<<"Minimum price: "<<minPrice<<endl;
+}
+
+int main() {
+    const int N=4;
+    int data[N][N]={{0,10,5,17},{6,0,1,1},{9,10,0,4},{16,3,7,0}};
+    
+    int** matrix=new int*[N];
+    
+    for(int i=0; i<N; i++){
+        matrix[i]=new int[N];
+    }
+    
+    for(int i=0; i<N; i++){
+        for(int j=0; j<N; j++){
+            matrix[i][j]=data[i][j];
+        }
+    }
+    
+    TSP(matrix, N);
+    
+    for(int i=0; i<N; i++){
+        delete[] matrix[i];
+    }
+    delete[] matrix;
+    return 0;
+}
